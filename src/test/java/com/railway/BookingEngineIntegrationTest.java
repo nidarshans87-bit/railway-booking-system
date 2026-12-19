@@ -34,7 +34,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
 @TestPropertySource(properties = {
-        "spring.data.mongodb.uri=${TEST_MONGODB_URI:mongodb://localhost:27017/railway_db_test}",
+        "spring.data.mongodb.uri=${TEST_MONGODB_URI:mongodb://localhost:27017/railway_db}",
         "app.terminal.enabled=false"
 })
 class BookingEngineIntegrationTest {

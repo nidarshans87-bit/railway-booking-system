@@ -1,10 +1,8 @@
 # Automated Railway Ticket Booking & Passenger Management System (Demo)
 
-[![CI](https://github.com/OWNER/REPO/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/REPO/actions/workflows/ci.yml)
-[![CD](https://github.com/OWNER/REPO/actions/workflows/cd.yml/badge.svg)](https://github.com/OWNER/REPO/actions/workflows/cd.yml)
-[![CodeQL](https://github.com/OWNER/REPO/actions/workflows/codeql.yml/badge.svg)](https://github.com/OWNER/REPO/actions/workflows/codeql.yml)
-
-> *(Replace `OWNER/REPO` in the badge URLs above with your GitHub username/organization and repository name after pushing to GitHub.)*
+[![CI](https://github.com/nidarshans87-bit/railway-booking-system/actions/workflows/ci.yml/badge.svg)](https://github.com/nidarshans87-bit/railway-booking-system/actions/workflows/ci.yml)
+[![CD](https://github.com/nidarshans87-bit/railway-booking-system/actions/workflows/cd.yml/badge.svg)](https://github.com/nidarshans87-bit/railway-booking-system/actions/workflows/cd.yml)
+[![CodeQL](https://github.com/nidarshans87-bit/railway-booking-system/actions/workflows/codeql.yml/badge.svg)](https://github.com/nidarshans87-bit/railway-booking-system/actions/workflows/codeql.yml)
 
 > **IMPORTANT:** This is a **DEMO reservation system** built for academic and DevOps demonstration. It does **not** connect to IRCTC, bypass CAPTCHAs, or process real payments. All generated PDF tickets clearly state: `DEMO TICKET - NOT VALID FOR RAILWAY TRAVEL.`
 
