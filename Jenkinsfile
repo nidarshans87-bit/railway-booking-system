@@ -13,7 +13,7 @@ pipeline {
         REGISTRY = "${env.DOCKER_REGISTRY ?: 'ghcr.io'}"
         REGISTRY_CREDS_ID = 'docker-registry-creds'
         TEST_MONGO_CONTAINER = "railway-test-mongo-${env.BUILD_NUMBER}"
-        TEST_MONGODB_URI = 'mongodb://host.docker.internal:27017/railway_db_test'
+        TEST_MONGODB_URI = 'mongodb://host.docker.internal:27017/railway_db'
     }
 
     stages {
@@ -98,7 +98,7 @@ pipeline {
                 sh '''
                     set -euo pipefail
                     docker compose up -d --build
-                    ./scripts/smoke-test.sh http://localhost:8081/actuator/health 120 3
+                    ./scripts/smoke-test.sh http://host.docker.internal:8081/actuator/health 120 3
                 '''
             }
         }
