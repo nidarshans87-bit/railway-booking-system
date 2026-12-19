@@ -13,6 +13,7 @@ pipeline {
         REGISTRY = "${env.DOCKER_REGISTRY ?: 'ghcr.io'}"
         REGISTRY_CREDS_ID = 'docker-registry-creds'
         TEST_MONGO_CONTAINER = "railway-test-mongo-${env.BUILD_NUMBER}"
+        TEST_MONGODB_URI = 'mongodb://host.docker.internal:27017/railway_db_test'
     }
 
     stages {

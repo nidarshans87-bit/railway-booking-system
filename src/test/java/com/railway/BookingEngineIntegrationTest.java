@@ -34,25 +34,38 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
 @TestPropertySource(properties = {
-        "spring.data.mongodb.uri=mongodb://localhost:27017/railway_db_test",
+        "spring.data.mongodb.uri=${TEST_MONGODB_URI:mongodb://localhost:27017/railway_db_test}",
         "app.terminal.enabled=false"
 })
 class BookingEngineIntegrationTest {
 
-    @Autowired private TrainRepository trainRepository;
-    @Autowired private PassengerRepository passengerRepository;
-    @Autowired private BookingRepository bookingRepository;
-    @Autowired private WalletRepository walletRepository;
-    @Autowired private TransactionRepository transactionRepository;
-    @Autowired private NotificationRepository notificationRepository;
+    @Autowired
+    private TrainRepository trainRepository;
+    @Autowired
+    private PassengerRepository passengerRepository;
+    @Autowired
+    private BookingRepository bookingRepository;
+    @Autowired
+    private WalletRepository walletRepository;
+    @Autowired
+    private TransactionRepository transactionRepository;
+    @Autowired
+    private NotificationRepository notificationRepository;
 
-    @Autowired private TrainService trainService;
-    @Autowired private PassengerService passengerService;
-    @Autowired private WalletService walletService;
-    @Autowired private BookingEngineService bookingEngineService;
-    @Autowired private PdfTicketService pdfTicketService;
-    @Autowired private TerminalBookingSessionService terminalBookingSessionService;
-    @Autowired private RailwayInfoService railwayInfoService;
+    @Autowired
+    private TrainService trainService;
+    @Autowired
+    private PassengerService passengerService;
+    @Autowired
+    private WalletService walletService;
+    @Autowired
+    private BookingEngineService bookingEngineService;
+    @Autowired
+    private PdfTicketService pdfTicketService;
+    @Autowired
+    private TerminalBookingSessionService terminalBookingSessionService;
+    @Autowired
+    private RailwayInfoService railwayInfoService;
 
     private Train cheapTrain;
     private Train expensiveTrain;
@@ -73,16 +86,14 @@ class BookingEngineIntegrationTest {
                 "05:10", "07:35", "26h 25m",
                 Map.of("3A", 1000.0, "2A", 1800.0),
                 Map.of("3A", 5, "2A", 2),
-                List.of("GENERAL", "TATKAL", "SENIOR_CITIZEN")
-        ));
+                List.of("GENERAL", "TATKAL", "SENIOR_CITIZEN")));
 
         expensiveTrain = trainRepository.save(new Train(
                 "12952", "Mumbai Rajdhani", "New Delhi (NDLS)", "Mumbai Central (MMCT)",
                 "16:55", "08:35", "15h 40m",
                 Map.of("3A", 1500.0, "2A", 2400.0),
                 Map.of("3A", 10, "2A", 4),
-                List.of("GENERAL", "TATKAL")
-        ));
+                List.of("GENERAL", "TATKAL")));
 
         pax1 = passengerService.createPassenger(new Passenger("Self User", 24, "MALE", "LOWER", null, "Self"));
         pax2 = passengerService.createPassenger(new Passenger("Mother User", 52, "FEMALE", "LOWER", null, "Mother"));
@@ -142,7 +153,8 @@ class BookingEngineIntegrationTest {
 
     @Test
     void testInsufficientSeatsFailsGracefully() {
-        // 2A on cheapTrain has 2 seats, expensiveTrain has 4 seats -> requesting 10 seats fails
+        // 2A on cheapTrain has 2 seats, expensiveTrain has 4 seats -> requesting 10
+        // seats fails
         List<Passenger> tenPax = List.of(pax1, pax2, pax1, pax2, pax1, pax2, pax1, pax2, pax1, pax2);
         BookingRequest req = buildBookingRequest("idem-seats-fail", "2A", tenPax);
         Booking result = bookingEngineService.executeBookingSync(req);
@@ -202,7 +214,8 @@ class BookingEngineIntegrationTest {
         assertNotNull(session.getSessionId());
         assertEquals("READY", session.getStatus());
 
-        TerminalBookingSessionService.TerminalBookingSession fetched = terminalBookingSessionService.getSession(session.getSessionId());
+        TerminalBookingSessionService.TerminalBookingSession fetched = terminalBookingSessionService
+                .getSession(session.getSessionId());
         assertEquals(2, fetched.getBookingRequest().getPassengers().size());
 
         Booking started = terminalBookingSessionService.startSessionBooking(session.getSessionId());
