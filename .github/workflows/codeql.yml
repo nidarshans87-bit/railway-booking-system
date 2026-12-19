@@ -43,9 +43,9 @@ jobs:
           build-mode: manual
 
       - name: Build Java sources for CodeQL
-        run: |
-          chmod +x mvnw
-          ./mvnw -B clean compile test-compile -DskipTests
+  run: |
+    mvn --version
+    mvn -B clean package -DskipTests
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v3
