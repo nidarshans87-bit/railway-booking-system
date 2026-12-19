@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BharatRail Connect — Automated Demo Railway Reservation</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+<div class="demo-banner">
+    DEMO RAILWAY RESERVATION SYSTEM — NOT AFFILIATED WITH IRCTC. TERMINAL-DRIVEN AUTOMATION • NO REAL PAYMENTS OR REAL TICKETS.
+</div>
+
+<header class="navbar">
+    <div class="nav-container">
+        <div class="brand" onclick="showView('home')">
+            <div class="brand-emblem">
+                <svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="4" y="3" width="16" height="14" rx="3"></rect>
+                    <path d="M4 11h16M8 3v8M16 3v8M8 17l-2 4M16 17l2 4M8 14h.01M16 14h.01"></path>
+                </svg>
+            </div>
+            <div>
+                <span class="brand-title">BharatRail Connect</span>
+                <span class="brand-badge">DEMO</span>
+            </div>
+        </div>
+
+        <nav class="nav-links" id="nav-links">
+            <button class="nav-btn active" data-view="home" onclick="showView('home')">Home</button>
+            <button class="nav-btn" data-view="trains" onclick="showView('trains')">Train Search</button>
+            <button class="nav-btn" data-view="bookings" onclick="showView('bookings')">My Bookings</button>
+            <button class="nav-btn" data-view="passenger-mgmt" onclick="showView('passenger-mgmt')">Passenger Profiles</button>
+            <button class="nav-btn" data-view="history" onclick="showView('bookings')">Booking History</button>
+        </nav>
+
+        <div class="nav-right">
+            <div class="notif-wrapper">
+                <button class="notif-btn" onclick="toggleNotificationDrawer()" title="Booking Notifications">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                        <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                    </svg>
+                    <span id="notif-count-badge" class="notif-badge">0</span>
+                </button>
+                <div id="notif-dropdown" class="notif-dropdown hidden">
+                    <div class="notif-dropdown-header">Recent Notifications</div>
+                    <div id="notif-dropdown-list" class="notif-dropdown-list">
+                        <p class="muted">No notifications yet.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="wallet-pill" title="Demo Wallet Balance">
+                <span>Wallet:</span>
+                <strong id="wallet-balance">₹5,000.00</strong>
+            </div>
+        </div>
+    </div>
+</header>
+
+<main class="main-container">
+    <div id="toast-container"></div>
+
+    <!-- HOME DASHBOARD -->
+    <section id="view-home" class="view active">
+        <div class="hero-banner">
+            <div class="hero-content">
+                <div class="hero-pill">Automated Terminal-to-Browser Reservation • <span id="today-date">-</span></div>
+                <h1>Welcome to BharatRail Connect</h1>
+                <p>All journey and passenger details are entered securely in the terminal. This dashboard automatically receives your booking request, selects the optimal train, processes demo payment, and generates your e-ticket.</p>
+            </div>
+            <div class="hero-illustration" aria-hidden="true">
+                <svg viewBox="0 0 220 120" class="train-svg">
+                    <defs>
+                        <linearGradient id="trainGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stop-color="#f97316"/>
+                            <stop offset="100%" stop-color="#fb923c"/>
+                        </linearGradient>
+                    </defs>
+                    <line x1="10" y1="102" x2="210" y2="102" stroke="rgba(255,255,255,0.35)" stroke-width="4" stroke-linecap="round"/>
+                    <rect x="20" y="34" width="165" height="58" rx="12" fill="rgba(255,255,255,0.14)" stroke="rgba(255,255,255,0.45)" stroke-width="2"/>
+                    <path d="M155 34 L185 34 Q202 34 205 60 L205 92 L155 92 Z" fill="url(#trainGrad)"/>
+                    <rect x="34" y="46" width="26" height="20" rx="4" fill="#eff6ff"/>
+                    <rect x="68" y="46" width="26" height="20" rx="4" fill="#eff6ff"/>
+                    <rect x="102" y="46" width="26" height="20" rx="4" fill="#eff6ff"/>
+                    <rect x="164" y="46" width="24" height="20" rx="4" fill="#fff"/>
+                    <circle cx="52" cy="96" r="7" fill="#fff"/>
+                    <circle cx="96" cy="96" r="7" fill="#fff"/>
+                    <circle cx="148" cy="96" r="7" fill="#fff"/>
+                    <circle cx="182" cy="96" r="7" fill="#fff"/>
+                </svg>
+            </div>
+        </div>
+
+        <!-- KPI STATS -->
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <span class="kpi-label">Total Bookings</span>
+                <strong id="stat-total-bookings" class="kpi-value">0</strong>
+            </div>
+            <div class="kpi-card kpi-success">
+                <span class="kpi-label">Successful Bookings</span>
+                <strong id="stat-success-bookings" class="kpi-value">0</strong>
+            </div>
+            <div class="kpi-card kpi-danger">
+                <span class="kpi-label">Failed Bookings</span>
+                <strong id="stat-failed-bookings" class="kpi-value">0</strong>
+            </div>
+            <div class="kpi-card kpi-accent">
+                <span class="kpi-label">Saved Profiles (MongoDB)</span>
+                <strong id="stat-passengers" class="kpi-value">0</strong>
+            </div>
+        </div>
+
+        <!-- DISPLAY-ONLY TERMINAL JOURNEY & PASSENGER CARDS -->
+        <div class="two-col">
+            <div class="card">
+                <div class="card-header-row">
+                    <div>
+                        <h2 class="card-title">Journey Information (From Terminal)</h2>
+                        <p class="muted">Display-only summary populated automatically from the backend.</p>
+                    </div>
+                    <span id="home-session-badge" class="badge badge-processing">WAITING FOR TERMINAL</span>
+                </div>
+
+                <div class="station-display-row">
+                    <div class="station-box">
+                        <span class="station-label">From Station</span>
+                        <strong id="disp-from">Waiting for terminal input...</strong>
+                    </div>
+                    <div class="swap-visual" title="Route Direction">⇄</div>
+                    <div class="station-box">
+                        <span class="station-label">To Station</span>
+                        <strong id="disp-to">Waiting for terminal input...</strong>
+                    </div>
+                </div>
+
+                <div class="meta-grid-4">
+                    <div class="meta-tile"><span>Journey Date</span><strong id="disp-date">-</strong></div>
+                    <div class="meta-tile"><span>Travel Class</span><strong id="disp-class">-</strong></div>
+                    <div class="meta-tile"><span>Quota</span><strong id="disp-quota">-</strong></div>
+                    <div class="meta-tile"><span>Passengers</span><strong id="disp-pax-count">0</strong></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header-row">
+                    <div>
+                        <h2 class="card-title">Recent Booking Summary</h2>
+                        <p class="muted">Latest reservation stored in MongoDB</p>
+                    </div>
+                    <button class="btn btn-sm btn-outline" onclick="showView('bookings')">All Bookings</button>
+                </div>
+                <div id="recent-booking-card">
+                    <p class="muted">No demo bookings yet. Enter details in your terminal to start automated booking.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- DISPLAY-ONLY PASSENGER INFORMATION CARD -->
+        <div class="card">
+            <div class="card-header-row">
+                <div>
+                    <h2 class="card-title">Passenger Information (Selected in Terminal)</h2>
+                    <p class="muted">Saved MongoDB profiles & terminal passengers prepared for this journey.</p>
+                </div>
+                <button class="btn btn-sm btn-outline" onclick="showView('passenger-mgmt')">Manage Profiles</button>
+            </div>
+            <div id="home-passenger-cards" class="passenger-grid">
+                <p class="muted">No active terminal booking request loaded. Complete the terminal prompt to populate passengers automatically.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- TRAIN RESULTS PAGE -->
+    <section id="view-trains" class="view">
+        <div class="section-header">
+            <div>
+                <h2>Available Trains & Automated Selection</h2>
+                <p id="train-search-summary" class="muted">Showing all demo trains from MongoDB</p>
+            </div>
+            <button class="btn btn-outline" onclick="showView('home')">Back to Dashboard</button>
+        </div>
+        <div id="train-results-list" class="stack"></div>
+    </section>
+
+    <!-- AUTOMATED BOOKING PROGRESS PAGE -->
+    <section id="view-progress" class="view">
+        <div class="two-col-progress">
+            <div class="stack">
+                <div class="card">
+                    <div class="card-header-row">
+                        <h3 class="card-title">Terminal Booking Request</h3>
+                        <span id="prog-session-id" class="badge badge-processing">-</span>
+                    </div>
+                    <div class="station-display-row compact">
+                        <div class="station-box">
+                            <span class="station-label">From</span>
+                            <strong id="prog-from">-</strong>
+                        </div>
+                        <div class="swap-visual">→</div>
+                        <div class="station-box">
+                            <span class="station-label">To</span>
+                            <strong id="prog-to">-</strong>
+                        </div>
+                    </div>
+                    <div class="meta-grid-4">
+                        <div class="meta-tile"><span>Date</span><strong id="prog-date">-</strong></div>
+                        <div class="meta-tile"><span>Class</span><strong id="prog-class">-</strong></div>
+                        <div class="meta-tile"><span>Quota</span><strong id="prog-quota">-</strong></div>
+                        <div class="meta-tile"><span>Passengers</span><strong id="prog-pax-count">0</strong></div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3 class="card-title">Passengers Included</h3>
+                    <div id="prog-passenger-cards" class="stack-sm"></div>
+                </div>
+
+                <div class="card">
+                    <h3 class="card-title">Train Availability & Selection</h3>
+                    <div id="prog-trains-preview" class="stack-sm">
+                        <p class="muted">Checking MongoDB train inventory...</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card progress-card">
+                <div class="progress-header">
+                    <div>
+                        <h2>Live Automated Booking</h2>
+                        <p class="muted">Real-time 10-step status from Spring Boot & MongoDB</p>
+                    </div>
+                    <span id="progress-ref-badge" class="badge badge-processing">PROCESSING</span>
+                </div>
+                <div class="overall-bar-track">
+                    <div id="overall-progress-bar" class="overall-bar-fill" style="width: 5%;"></div>
+                </div>
+                <div id="progress-steps-list" class="steps-timeline"></div>
+                <div id="progress-error-box" class="alert-error hidden"></div>
+                <div id="progress-actions" class="form-actions hidden">
+                    <button class="btn btn-accent btn-lg" onclick="viewCurrentConfirmation()">View Digital Ticket</button>
+                    <button class="btn btn-outline" onclick="showView('home')">Back to Dashboard</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- DIGITAL TICKET CONFIRMATION PAGE -->
+    <section id="view-confirmation" class="view">
+        <div class="ticket-shell">
+            <div class="demo-ticket-warning">DEMO TICKET - NOT VALID FOR RAILWAY TRAVEL.</div>
+            <div class="ticket-top">
+                <div>
+                    <span class="ticket-eyebrow">BharatRail Connect • Electronic Reservation Slip (Demo)</span>
+                    <h2 id="conf-ref">-</h2>
+                </div>
+                <span id="conf-status" class="badge badge-confirmed">CONFIRMED</span>
+            </div>
+
+            <div class="ticket-route-strip">
+                <div>
+                    <span class="muted">Boarding</span>
+                    <strong id="conf-from">-</strong>
+                </div>
+                <div class="ticket-arrow">━━ 🚆 ━━▶</div>
+                <div>
+                    <span class="muted">Destination</span>
+                    <strong id="conf-to">-</strong>
+                </div>
+            </div>
+
+            <div id="conf-details" class="details-grid"></div>
+
+            <div class="ticket-divider"></div>
+
+            <h3>Passenger & Berth Allocation</h3>
+            <div id="conf-passengers" class="table-wrap"></div>
+
+            <div class="two-col">
+                <div class="sub-panel">
+                    <h4>Demo Payment Status</h4>
+                    <div id="conf-payment" class="stack-sm"></div>
+                </div>
+                <div class="sub-panel">
+                    <h4>Notification Status</h4>
+                    <div id="conf-notifications" class="stack-sm"></div>
+                </div>
+            </div>
+
+            <div class="form-actions" style="margin-top: 20px;">
+                <a id="conf-pdf-link" class="btn btn-accent btn-lg" target="_blank">Download PDF Ticket</a>
+                <button class="btn btn-primary" onclick="showView('bookings')">My Bookings</button>
+                <button class="btn btn-outline" onclick="showView('home')">Dashboard</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- MY BOOKINGS / BOOKING HISTORY PAGE -->
+    <section id="view-bookings" class="view">
+        <div class="section-header">
+            <div>
+                <h2>My Bookings & History</h2>
+                <p class="muted">Actual reservation records loaded from MongoDB (railway_db.bookings)</p>
+            </div>
+            <button class="btn btn-outline" onclick="showView('home')">Dashboard</button>
+        </div>
+        <div id="bookings-history-list" class="stack"></div>
+    </section>
+
+    <!-- PASSENGER PROFILES PAGE -->
+    <section id="view-passenger-mgmt" class="view">
+        <div class="section-header">
+            <div>
+                <h2>Saved Passenger Profiles</h2>
+                <p class="muted">Stored in MongoDB (railway_db.passengers) • Terminal input remains the primary booking method</p>
+            </div>
+            <button class="btn btn-primary" onclick="openPassengerModal()">+ Add Profile</button>
+        </div>
+        <div class="card">
+            <input type="text" id="mgmt-pax-search" class="search-input" placeholder="Search saved passengers by name..." oninput="loadPassengerManagement()">
+            <div id="mgmt-passenger-list" class="passenger-grid"></div>
+        </div>
+    </section>
+</main>
+
+<!-- Passenger Add/Edit Modal -->
+<div id="passenger-modal" class="modal hidden">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="modal-title">Add Passenger Profile</h3>
+            <button class="btn-close" onclick="closePassengerModal()">×</button>
+        </div>
+        <form id="passenger-form" onsubmit="savePassengerModal(event)">
+            <input type="hidden" id="pax-id">
+            <div class="form-group">
+                <label>Full Name</label>
+                <input id="pax-name" required placeholder="e.g. Rajesh Kumar">
+            </div>
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label>Age</label>
+                    <input id="pax-age" type="number" min="1" max="120" required>
+                </div>
+                <div class="form-group">
+                    <label>Gender</label>
+                    <select id="pax-gender">
+                        <option value="MALE">MALE</option>
+                        <option value="FEMALE">FEMALE</option>
+                        <option value="OTHER">OTHER</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label>Berth Preference</label>
+                    <select id="pax-berth">
+                        <option value="LOWER">LOWER</option>
+                        <option value="MIDDLE">MIDDLE</option>
+                        <option value="UPPER">UPPER</option>
+                        <option value="SIDE_LOWER">SIDE_LOWER</option>
+                        <option value="SIDE_UPPER">SIDE_UPPER</option>
+                        <option value="NO_PREFERENCE">NO_PREFERENCE</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Relationship / Label</label>
+                    <input id="pax-rel" placeholder="e.g. Father, Mother, Friend, Self">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Optional Contact Info (Protected)</label>
+                <input id="pax-contact" placeholder="Optional phone or email">
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Save Profile</button>
+                <button type="button" class="btn btn-outline" onclick="closePassengerModal()">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script src="/js/app.js"></script>
+</body>
+</html>

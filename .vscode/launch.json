@@ -1,0 +1,16 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "java",
+            "name": "Run Railway Booking System (Terminal)",
+            "request": "launch",
+            "mainClass": "com.railway.RailwayBookingApplication",
+            "projectName": "railway-booking-system",
+            "console": "integratedTerminal",
+            "env": {
+                "TERMINAL_INPUT_ENABLED": "true"
+            }
+        }
+    ]
+}

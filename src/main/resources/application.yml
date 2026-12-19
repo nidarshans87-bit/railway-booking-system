@@ -1,0 +1,60 @@
+spring:
+  main:
+    banner-mode: off
+  application:
+    name: railway-booking-system
+  data:
+    mongodb:
+      uri: ${SPRING_DATA_MONGODB_URI:mongodb://localhost:27017/railway_db}
+      auto-index-creation: true
+  mail:
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+
+server:
+  port: ${SERVER_PORT:8082}
+
+management:
+  health:
+    mail:
+      enabled: false
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
+
+app:
+  railway-api:
+    base-url: ${RAILWAY_API_BASE_URL:}
+    api-key: ${RAILWAY_API_KEY:}
+    api-host: ${RAILWAY_API_HOST:}
+  demo:
+    default-user-id: demo-user
+    initial-wallet-balance: 5000.0
+  terminal:
+    enabled: ${TERMINAL_INPUT_ENABLED:true}
+  notifications:
+    slack:
+      webhook-url: ${SLACK_WEBHOOK_URL:}
+    email:
+      enabled: ${EMAIL_NOTIFICATIONS_ENABLED:false}
+      from: ${MAIL_FROM:noreply@railway-demo.local}
+      to: ${NOTIFICATION_EMAIL_TO:}
+
+logging:
+  level:
+    root: WARN
+    com.railway: WARN
+    org.springframework: WARN
+    org.mongodb: WARN

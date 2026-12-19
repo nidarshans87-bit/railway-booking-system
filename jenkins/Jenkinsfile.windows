@@ -1,0 +1,187 @@
+pipeline {
+    agent any
+
+    options {
+        timestamps()
+        disableConcurrentBuilds()
+        buildDiscarder(logRotator(numToKeepStr: '10'))
+        timeout(time: 30, unit: 'MINUTES')
+    }
+
+    environment {
+        IMAGE_NAME = 'railway-booking-system'
+        REGISTRY = "${env.DOCKER_REGISTRY ?: 'ghcr.io'}"
+        REGISTRY_CREDS_ID = 'docker-registry-creds'
+        TEST_MONGO_CONTAINER = "railway-test-mongo-${env.BUILD_NUMBER}"
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Start Test DB') {
+            steps {
+                powershell """
+                    \$ErrorActionPreference = 'Stop'
+                    docker rm -f '${TEST_MONGO_CONTAINER}' 2>\$null | Out-Null
+                    docker run -d --name '${TEST_MONGO_CONTAINER}' -p 27017:27017 mongo:7.0
+                    if (\$LASTEXITCODE -ne 0) { exit \$LASTEXITCODE }
+                    for (\$i = 0; \$i -lt 30; \$i++) {
+                        docker exec '${TEST_MONGO_CONTAINER}' mongosh --quiet --eval "db.adminCommand({ping:1}).ok" 2>\$null | Out-Null
+                        if (\$LASTEXITCODE -eq 0) {
+                            Write-Host 'Test MongoDB is ready.'
+                            exit 0
+                        }
+                        Start-Sleep -Seconds 2
+                    }
+                    Write-Error 'Test MongoDB failed to become ready in time.'
+                    exit 1
+                """
+            }
+        }
+
+        stage('Build & Unit/Integration Tests') {
+            steps {
+                bat 'mvnw.cmd -B clean verify'
+            }
+            post {
+                always {
+                    junit allowEmptyResults: false, testResults: 'target/surefire-reports/*.xml'
+                    jacoco(
+                        execPattern: 'target/jacoco.exec',
+                        classPattern: 'target/classes',
+                        sourcePattern: 'src/main/java'
+                    )
+                }
+            }
+        }
+
+        stage('Package') {
+            steps {
+                archiveArtifacts artifacts: 'target/*.jar', fingerprint: true
+            }
+        }
+
+        stage('Static Analysis & Dependency Scan') {
+            steps {
+                catchError(buildResult: 'UNSTABLE', stageResult: 'UNSTABLE') {
+                    bat '''
+                        where trivy >nul 2>nul
+                        if %ERRORLEVEL%==0 (
+                            trivy fs --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed .
+                        ) else (
+                            docker run --rm -v "%WORKSPACE%:/workspace" aquasec/trivy:latest fs --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed /workspace
+                        )
+                    '''
+                }
+            }
+        }
+
+        stage('Docker Build') {
+            steps {
+                bat "docker build -t %IMAGE_NAME%:%BUILD_NUMBER% -t %IMAGE_NAME%:latest ."
+            }
+        }
+
+        stage('Smoke Test') {
+            steps {
+                bat 'docker compose up -d --build'
+                powershell '''
+                    $ErrorActionPreference = 'Stop'
+                    $ready = $false
+                    for ($i = 0; $i -lt 40; $i++) {
+                        try {
+                            $resp = Invoke-RestMethod -Uri 'http://localhost:8081/actuator/health' -TimeoutSec 3
+                            if ($resp.status -eq 'UP') {
+                                Write-Host 'Smoke test passed: /actuator/health returned UP'
+                                $ready = $true
+                                break
+                            }
+                        } catch {}
+                        Start-Sleep -Seconds 3
+                    }
+                    if (-not $ready) {
+                        Write-Error 'Smoke test failed: /actuator/health did not return UP in time.'
+                        exit 1
+                    }
+                '''
+            }
+        }
+
+        stage('Push Image') {
+            when {
+                branch 'main'
+            }
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: "${REGISTRY_CREDS_ID}",
+                    usernameVariable: 'REGISTRY_USER',
+                    passwordVariable: 'REGISTRY_PASS'
+                )]) {
+                    powershell '''
+                        $ErrorActionPreference = 'Stop'
+                        $owner = $env:REGISTRY_USER.ToLower()
+                        $fullImage = "$env:REGISTRY/$owner/$env:IMAGE_NAME"
+                        $env:REGISTRY_PASS | docker login $env:REGISTRY -u $env:REGISTRY_USER --password-stdin
+                        docker tag "$env:IMAGE_NAME`:$env:BUILD_NUMBER" "$fullImage`:$env:BUILD_NUMBER"
+                        docker tag "$env:IMAGE_NAME`:latest" "$fullImage`:latest"
+                        docker push "$fullImage`:$env:BUILD_NUMBER"
+                        docker push "$fullImage`:latest"
+                        docker logout $env:REGISTRY
+                    '''
+                }
+            }
+        }
+
+        stage('Deploy') {
+            when {
+                branch 'main'
+            }
+            steps {
+                input message: 'Approve deployment to production?', ok: 'Deploy'
+                bat '''
+                    docker compose pull
+                    docker compose up -d
+                '''
+            }
+        }
+    }
+
+    post {
+        always {
+            powershell """
+                docker rm -f '${TEST_MONGO_CONTAINER}' 2>\$null | Out-Null
+                docker compose down -v 2>\$null | Out-Null
+            """
+            cleanWs()
+        }
+        success {
+            script {
+                notifySlack('SUCCESS', "Build #${env.BUILD_NUMBER} succeeded")
+            }
+        }
+        failure {
+            script {
+                notifySlack('FAILURE', "Build #${env.BUILD_NUMBER} failed")
+            }
+        }
+    }
+}
+
+def notifySlack(String status, String details) {
+    try {
+        withCredentials([string(credentialsId: 'SLACK_WEBHOOK_URL', variable: 'SLACK_URL')]) {
+            if (env.SLACK_URL?.trim()) {
+                powershell """
+                    \$payload = @{ text = "[Railway Demo CI] ${status}: ${details} (\$env:BUILD_URL)" } | ConvertTo-Json
+                    Invoke-RestMethod -Method Post -Uri \$env:SLACK_URL -ContentType 'application/json' -Body \$payload | Out-Null
+                """
+            }
+        }
+    } catch (Exception ignored) {
+        echo 'SLACK_WEBHOOK_URL credential not configured; skipping Slack notification.'
+    }
+}

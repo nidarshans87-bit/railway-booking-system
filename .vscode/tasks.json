@@ -1,0 +1,28 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Run Terminal Booking Mode",
+            "type": "shell",
+            "command": "powershell -ExecutionPolicy Bypass -File .\\run-terminal.ps1",
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Run JUnit 5 Tests",
+            "type": "shell",
+            "command": ".\\mvnw.cmd test",
+            "group": "test",
+            "problemMatcher": []
+        },
+        {
+            "label": "Start Docker Compose Demo",
+            "type": "shell",
+            "command": "powershell -ExecutionPolicy Bypass -File .\\run-demo.ps1",
+            "problemMatcher": []
+        }
+    ]
+}
