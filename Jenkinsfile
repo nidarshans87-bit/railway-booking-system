@@ -82,17 +82,15 @@ pipeline {
         }
 
         
+
 stage('Static Analysis & Dependency Scan') {
     steps {
         catchError(buildResult: 'UNSTABLE', stageResult: 'UNSTABLE') {
             sh '''
                 set -euo pipefail
 
-                ./mvnw -B -o dependency:resolve
-
                 docker run --rm \
                     -v jenkins_jenkins_home:/var/jenkins_home:ro \
-                    --volumes-from railway-maven-cache:ro \
                     -v railway-trivy-cache:/root/.cache/trivy \
                     aquasec/trivy:latest \
                     fs --offline-scan \
@@ -103,6 +101,7 @@ stage('Static Analysis & Dependency Scan') {
         }
     }
 }
+
 
 
         stage('Docker Build') {
