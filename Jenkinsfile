@@ -68,21 +68,29 @@ pipeline {
             }
         }
 
-        stage('Static Analysis & Dependency Scan') {
-            steps {
-                catchError(buildResult: 'UNSTABLE', stageResult: 'UNSTABLE') {
-                    sh '''
-                        set -euo pipefail
-                        if command -v trivy >/dev/null 2>&1; then
-                            trivy fs --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed .
-                        else
-                            docker run --rm -v "${WORKSPACE}:/workspace" aquasec/trivy:latest \
-                                fs --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed /workspace
-                        fi
-                    '''
-                }
-            }
+        
+stage('Static Analysis & Dependency Scan') {
+    steps {
+        catchError(buildResult: 'UNSTABLE', stageResult: 'UNSTABLE') {
+            sh '''
+                set -euo pipefail
+
+                if command -v trivy >/dev/null 2>&1; then
+                    trivy fs --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed .
+                else
+                    docker run --rm \
+                        --volumes-from railway-jenkins:ro \
+                        -v railway-trivy-cache:/root/.cache/trivy \
+                        aquasec/trivy:latest \
+                        fs --exit-code 1 \
+                        --severity HIGH,CRITICAL \
+                        --ignore-unfixed "${WORKSPACE}"
+                fi
+            '''
         }
+    }
+}
+
 
         stage('Docker Build') {
             steps {
